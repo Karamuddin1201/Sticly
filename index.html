@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Stickly</title>
+
+<!-- Fonts & Icons -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+<style>
+/* ====== Base ====== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Inter', sans-serif;
+  background: #fefefe;
+  color: #1e293b;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+  transition: background 0.4s ease, color 0.4s ease;
+}
+
+/* Dark Mode */
+body.dark { background: #0f172a; color: #e2e8f0; }
+body.dark .app-container { background: #1e293b; color: #f1f5f9; }
+body.dark .sidebar { background: #1e293b; border-left: 1px solid #334155; }
+body.dark .search-bar { background: #0f172a; color: #e2e8f0; }
+body.dark .search-bar input { color: #f1f5f9; }
+body.dark .search-bar input::placeholder { color: #94a3b8; }
+body.dark .note { background: #0f172a; color: #e2e8f0; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+body.dark .sidebar select,
+body.dark .sidebar input,
+body.dark .sidebar textarea { background: #0f172a; color: #f1f5f9; border: 1px solid #334155; }
+body.dark .sidebar input::placeholder,
+body.dark .sidebar textarea::placeholder { color: #94a3b8; }
+
+/* ====== Container ====== */
+.app-container {
+  display: flex;
+  width: 100%;
+  max-width: 1200px;
+  height: 85vh;
+  background: #ffffff;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+  transition: background 0.4s ease, color 0.4s ease;
+}
+
+/* ====== Sidebar ====== */
+.sidebar {
+  width: 270px;
+  padding: 20px;
+  background: #fafafa;
+  border-left: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: stretch;
+}
+
+/* keep existing styling for selects/inputs/textareas in sidebar (Add Note uses these) */
+.sidebar select,
+.sidebar input,
+.sidebar textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  font-size: 14px;
+  margin-bottom: 10px;
+  background: #fff;
+  transition: all 0.3s ease;
+  color: #1e293b;
+  appearance: none;
+  background-image: url('data:image/svg+xml;utf8,<svg fill="%236366f1" height="20" viewBox="0 0 24 24" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M7 10l5 5 5-5z"/></svg>');
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px;
+}
+.sidebar select:focus,
+.sidebar input:focus,
+.sidebar textarea:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px #6366f122;
+  outline: none;
+}
+
+/* Add + Save/Cancel buttons (kept original look) */
+.sidebar button {
+  padding: 10px 14px;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.25s ease-in-out;
+}
+.add-btn {
+  background: linear-gradient(135deg, #10b981, #3b82f6);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.add-btn:hover { transform: translateY(-1px) scale(1.01); opacity: 0.95; }
+.cancel-btn { background: #ef4444; color: #fff; box-shadow: 0 2px 6px rgba(239,68,68,0.35); }
+.cancel-btn:hover { transform: translateY(-1px); opacity: 0.9; }
+.save-btn { background: linear-gradient(135deg, #6366f1, #4338ca); color: #fff; box-shadow: 0 2px 8px rgba(99,102,241,0.35); }
+.save-btn:hover { transform: translateY(-1px) scale(1.01); opacity: 0.95; }
+
+/* ====== Category Buttons (visible) ====== */
+/* NOTE: we DO NOT replace or remove the original select#catagoryToShow (kept hidden for compatibility) */
+.category-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: center;
+}
+
+/* polished button style */
+.cat-btn {
+  padding: 10px 12px;
+  border: none;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  color: #fff;
+  transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(16,24,40,0.06);
+  letter-spacing: 0.2px;
+}
+.cat-btn:hover { transform: translateY(-3px); }
+
+/* color mapping in harmony with note colors */
+.cat-btn.all { background: linear-gradient(135deg, #64748b, #475569); box-shadow: 0 6px 22px rgba(71,85,105,0.12); }
+.cat-btn.work { background: linear-gradient(135deg, #facc15, #ca8a04); box-shadow: 0 10px 28px rgba(202,138,4,0.08); color: #111; }
+.cat-btn.personal { background: linear-gradient(135deg, #60a5fa, #2563eb); }
+.cat-btn.ideas { background: linear-gradient(135deg, #c084fc, #9333ea); }
+
+/* active focus */
+.cat-btn.active {
+  transform: translateY(-2px) scale(1.01);
+  box-shadow: 0 0 0 4px rgba(99,102,241,0.18);
+  outline: none;
+}
+
+/* keyboard focus visible */
+.cat-btn:focus { outline: 3px solid rgba(99,102,241,0.14); }
+
+/* ====== Main ====== */
+.main { flex: 1; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+
+/* Header */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(135deg, #6366f1, #4338ca);
+  color: #fff;
+  padding: 16px 20px;
+  border-radius: 16px;
+}
+.header h1 { display: flex; align-items: center; gap: 8px; }
+.logo-S {
+  font-family: 'Poppins', sans-serif;
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: #facc15;
+  text-shadow: 0 3px 6px rgba(0,0,0,0.25);
+}
+.logo-thin {
+  font-family: 'Inter', sans-serif;
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  color: #fff;
+}
+.header h1 svg { width: 48px; height: 48px; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.25)); flex-shrink: 0; }
+
+/* Search */
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 6px 10px;
+  box-shadow: inset 0 1px 5px rgba(0,0,0,0.08);
+  transition: all 0.3s ease;
+}
+.search-bar:focus-within { box-shadow: 0 0 0 3px #6366f122; }
+.search-bar input {
+  border: none;
+  outline: none;
+  font-size: 14px;
+  width: 180px;
+  background: transparent;
+  color: #1e293b;
+}
+.search-bar i { color: #64748b; }
+
+/* Notes */
+.notes-section { flex: 1; overflow-y: auto; padding-right: 8px; }
+.notes-section::-webkit-scrollbar { width: 6px; }
+.notes-section::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+h2 { margin: 16px 0 10px; font-size: 16px; font-weight: 600; color: #334155; }
+body.dark h2 { color: #f1f5f9; }
+.notes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.note {
+  border-radius: 12px;
+  padding: 16px;
+  min-height: 110px;
+  position: relative;
+  font-size: 14px;
+  background: #ffffff;
+  border-left: 4px solid transparent;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+  transition: all 0.3s ease;
+}
+.note:hover { transform: translateY(-4px); box-shadow: 0 8px 18px rgba(0,0,0,0.12); }
+.note strong { font-size: 15px; font-weight: 600; display: block; margin-bottom: 6px; }
+.note small { font-size: 12px; color: #64748b; }
+.note p { font-size: 13px; line-height: 1.4; margin-top: 6px; color: #475569; }
+body.dark .note p { color: #cbd5e1; }
+.note .actions { position: absolute; top: 10px; right: 12px; display: flex; gap: 10px; font-size: 14px; opacity: 0; transition: opacity 0.25s; }
+.note:hover .actions { opacity: 1; }
+.note .actions i:hover { color: #6366f1; }
+
+/* Pastel Colors (keep original mapping) */
+.yellow { background: #fef9c3; border-left-color: #facc15; }
+.green  { background: #d9f99d; border-left-color: #65a30d; }
+.red    { background: #fecaca; border-left-color: #dc2626; }
+.purple { background: #e9d5ff; border-left-color: #9333ea; }
+.blue   { background: #bfdbfe; border-left-color: #2563eb; }
+
+/* Add Note Box specifics */
+.add-note-box h3 { margin-bottom: 12px; font-size: 15px; font-weight: 600; }
+.btn-row { display: flex; gap: 10px; }
+.btn-row button { flex: 1; }
+
+/* Responsive */
+@media (max-width: 900px) {
+  .app-container { flex-direction: column; height: auto; }
+  .sidebar { width: 100%; order: -1; }
+  .search-bar input { width: 100%; }
+}
+
+/* small helper: hide the compatibility select visually but leave it in DOM */
+.hidden-select-keep {
+  position: absolute !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+</style>
+</head>
+<body>
+<div class="app-container">
+
+  <!-- Main -->
+  <div class="main">
+    <div class="header">
+      <h1>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+          <defs>
+            <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#6366f1;stop-opacity:1" />
+              <stop offset="100%" style="stop-color:#4338ca;stop-opacity:1" />
+            </linearGradient>
+          </defs>
+          <circle cx="24" cy="24" r="22" fill="url(#grad1)"/>
+          <rect x="15" y="16" width="18" height="16" rx="3" fill="#fff"/>
+          <line x1="18" y1="20" x2="30" y2="20" stroke="#6366f1" stroke-width="2" stroke-linecap="round"/>
+          <line x1="18" y1="25" x2="28" y2="25" stroke="#6366f1" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span class="logo-S">S</span><span class="logo-thin">tickly</span>
+      </h1>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div class="search-bar">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="searchInput" placeholder="Search..." >
+        </div>
+        <div class="theme-toggle" onclick="toggleTheme()" style="cursor:pointer;">
+          <i class="fa-solid fa-moon"></i>
+        </div>
+      </div>
+    </div>
+
+    <div class="notes-section">
+      <h2>Pinned</h2>
+      <div class="notes-grid" id="pinnedNotes"></div>
+
+      <h2>All Notes</h2>
+      <div class="notes-grid" id="allNotes"></div>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+
+    <!-- VISIBLE: Category buttons (for UI) -->
+    <div id="categoryButtons" class="category-buttons" aria-label="Categories (visual)">
+     <button id="all" type="button" data-value="All categories" class="cat-btn all" aria-pressed="true">All</button>
+     <button id="work" type="button" data-value="Work" class="cat-btn work">Work</button>
+     <button id="personal" type="button" data-value="Personal" class="cat-btn personal">Personal</button>
+     <button id="ideas" type="button" data-value="Ideas" class="cat-btn ideas">Ideas</button>
+    </div>
+
+
+    <!-- HIDDEN but EXISTING select for compatibility with existing script.js -->
+    <select id="catagoryToShow" class="hidden-select-keep" aria-hidden="true" tabindex="-1">
+      <option>All categories</option>
+      <option>Work</option>
+      <option>Personal</option>
+      <option>Ideas</option>
+    </select>
+
+    <button class="add-btn">+ Add Note</button>
+
+    <div class="add-note-box">
+      <h3>Add Note</h3>
+      <input type="text" placeholder="Note Title" id="noteTitle">
+      <textarea rows="3" placeholder="Note Description" id="noteDiscription"></textarea>
+      <select id="categories">
+        <option>Category</option>
+        <option>Work</option>
+        <option>Personal</option>
+        <option>Ideas</option>
+      </select>
+      <div class="btn-row">
+        <button class="cancel-btn">Cancel</button>
+        <button class="save-btn">Save</button>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+/* Theme toggle */
+function toggleTheme() {
+  document.body.classList.toggle("dark");
+  const icon = document.querySelector(".theme-toggle i");
+  if (document.body.classList.contains("dark")) {
+    icon.classList.replace("fa-moon","fa-sun");
+  } else {
+    icon.classList.replace("fa-sun","fa-moon");
+  }
+}
+
+/* Category button sync */
+document.addEventListener('DOMContentLoaded', function () {
+  const hiddenSelect = document.getElementById('catagoryToShow');
+  const btnContainer = document.getElementById('categoryButtons');
+  if (!btnContainer) return;
+  const buttons = btnContainer.querySelectorAll('.cat-btn');
+
+  const initial = hiddenSelect && hiddenSelect.value ? hiddenSelect.value : 'All categories';
+  buttons.forEach(btn => {
+    if (btn.dataset && btn.dataset.value === initial) {
+      btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
+    } else {
+      btn.setAttribute('aria-pressed', 'false');
+    }
+  });
+
+  buttons.forEach(btn => {
+    btn.addEventListener('click', function () {
+      buttons.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed','false'); });
+      btn.classList.add('active'); btn.setAttribute('aria-pressed','true');
+
+      if (hiddenSelect) {
+        const target = btn.dataset.value || btn.textContent.trim();
+        let matched = false;
+        for (let i=0;i<hiddenSelect.options.length;i++){
+          if (hiddenSelect.options[i].text === target){
+            hiddenSelect.selectedIndex = i; matched = true; break;
+          }
+        }
+        if (!matched) hiddenSelect.value = target;
+        hiddenSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+  });
+
+  btnContainer.addEventListener('keydown', (e) => {
+    const activeIndex = Array.from(buttons).findIndex(b => b.classList.contains('active'));
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const next = (activeIndex + 1) % buttons.length;
+      buttons[next].focus(); buttons[next].click();
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const prev = (activeIndex - 1 + buttons.length) % buttons.length;
+      buttons[prev].focus(); buttons[prev].click();
+    }
+  });
+});
+
+</script>
+<script src="script.js"></script>
+</body>
+</html>
